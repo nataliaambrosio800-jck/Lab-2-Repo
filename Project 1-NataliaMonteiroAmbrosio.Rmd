@@ -1,0 +1,204 @@
+---
+title: "Project 1"
+author: "Natalia Monteiro Ambrosio"
+output: 
+  html_document:
+    toc: true
+    toc_float: true
+date: "2025-10-07"
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# 1) <font face="Arial" size="5" color="Orange">Introduction</font>
+
+
+The data set was obtained from [data.gov](https://data.gov/) provided by the City of New York [Park Special Events](https://catalog.data.gov/dataset/parks-special-events). NYC parks public programs compiled information from various events located in the parks of New York such as, event type, audience turnout, park location, and total attendance. These events occur irregularly throughout the year so the data is collected as they come. [Data Dictionary 1](https://data.cityofnewyork.us/Recreation/Parks-Special-Events/6v4b-5gp4/about_data) [Data Dictionary 2](https://docs.google.com/spreadsheets/d/1rxiz0Q-P1RYf4BBtSjYKZIUPLKqXjVXL0w-gKDG1trE/edit?gid=205908313#gid=205908313)
+
+```{r echo=FALSE, fig.align='center', out.width='80%'}
+knitr::include_graphics("https://www.tripsavvy.com/thmb/hDAFyNrCzVya8F8VdXCuWFRXWS8=/2120x1414/filters:no_upscale():max_bytes(150000):strip_icc()/GettyImages-171080521-58a382575f9b58819c528178.jpg")
+```
+
+[Central Park image](https://www.tripsavvy.com/thmb/hDAFyNrCzVya8F8VdXCuWFRXWS8=/2120x1414/filters:no_upscale():max_bytes(150000):strip_icc()/GettyImages-171080521-58a382575f9b58819c528178.jpg)
+
+-   RQ1: Do Adults show a preference towards certain event categories?
+
+-   RQ2: Is Location Type an indicator of the event Category?
+
+```{r include=FALSE}
+library(tidyverse)
+library(ggplot2)
+library(stringr)
+library(dplyr)
+library(kableExtra)
+parkevents <- read_csv('C:/Users/natal/Desktop/SDS313/Parks_Special_Events.csv')
+
+```
+
+# 2) <font face="Arial" size="5" color="Orange">Data Preparation</font>
+
+```{r echo=FALSE}
+#filter each categorical variable to maximum 4 categories
+park_Events <- filter(parkevents, Category == "Arts/Culture" | Category == "Family Festival" | Category == "Fitness" | Category == "Nature", !Borough == "Staten Island", LocationType == "Park"|LocationType=="Recreation Center"|LocationType == "Pool"|LocationType=="Playground")
+#create variable for teens
+park_Events$Teens <- str_detect(park_Events$Audience, "Teens")
+park_Events$Adults <- str_detect(park_Events$Audience, "Adults")
+park_Events$Child <- str_detect(park_Events$Audience, "Children")
+
+```
+
+I filtered each categorical variable into the top four most popular categories in the respective columns. I created a children, teen, and adult subset from the audience category so I can add them as variables of interest in the final data set. I finished in Question #3 by finalizing the data set selecting the variables I will use for the EDA and removing any NA from the observations.
+
+A challenge I came across was deciding how to single out the children, teens, and adults from the audience variable. Since the guidelines require each column to have four categories maximum, it would've been messy to split and organize all the age groups from the audience variable into separate observations. Since I only needed the Children, Teens, and Adults data to answer the research questions, I resorted to selecting out those specific age groups and making them into logical variables.
+
+# 3) <font face="Arial" size="5" color="Orange">Variable Descriptions</font>
+
+| Variable | Type | Description |
+|---------------|---------------|-------------------------------------------|
+| Borough | Categorical | New York borough in which the event was held |
+| LocationType | Categorical | Type of location the event was held in |
+| Category | Categorical | Description of the event style |
+| Attendance | Numerical | Number of persons who attended the event |
+| Child | Logical | Indicates whether or not children attended the event |
+| Teens | Logical | Indicates whether or not teenagers attended the event |
+| Adults | Logical | Indicates whether or not adults attended the event |
+
+Final Data Set Preview:
+```{r echo=FALSE}
+#create cleaned data set with chosen variables
+parkEvents_tib <- as_tibble(select(park_Events, Borough, LocationType, Category, Attendance, Teens, Adults, Child))
+ParkEvents <- na.omit(parkEvents_tib)
+kable_classic(kbl(head(ParkEvents,caption = "Cleaned Park Event Data Set"),full_width = FALSE))
+
+```
+
+# <font face="Arial" size="5" color="Orange">Graphs and Analysis</font>
+
+## 4) Univariate Analysis
+
+### Graph 1 (Categorical)
+```{r echo=FALSE}
+#Borough graph
+ggplot(data = ParkEvents) +
+  geom_bar(aes(x=Borough, fill = Borough))+
+  scale_fill_manual(values = c("#fdc086","#beaed4","#7fc97f","#ffff99"))+
+  labs(title = "Event Distribution by New York Borough", x = "New York Borough")
+
+kable_classic(kbl(table(ParkEvents$Borough)))
+```
+
+  The distribution of the graph shows a larger amount of events took place in the Bronx compared to other boroughs. Queens and Brooklyn are about the same amount with Manhattan being around twice their values. The frequency of each borough is `r table(ParkEvents$Borough)` respectively.
+
+### Graph 2 (Categorical)
+```{r echo=FALSE}
+#Location graph
+ggplot(data = ParkEvents) +
+  geom_bar(aes(x=LocationType, fill = LocationType))+
+  labs(title = "Location Style of Event", x = "Type of Location")
+
+kable_classic(kbl(table(ParkEvents$LocationType)))
+```
+
+  This graph illustrates a distinct difference between parks and the other locations for events. Parks tower above the rest with a little over 2500 different events that took place in this type of location. The frequency provided is `r table(ParkEvents$LocationType)` as shown on the bar graph.
+
+### Graph 3 (Categorical)
+```{r echo=FALSE}
+#Category graph
+ggplot(data = ParkEvents) +
+  geom_bar(aes(x=Category, fill = Category))+
+  scale_fill_manual(values = c("#e78ac3","#fc8d62","#8da0cb","#66c2a5"))+
+  labs(title = "Event Style Distribution", x = "Event Category")
+  
+kable_classic(kbl(table(ParkEvents$Category)))
+```
+  
+  As displayed, Nature and Arts/Culture are the more reoccurring event categories since there are more observations of the two. Family Festival and Fitness have less observances but are still fairly abundant in event count. The frequency for each of these categories is `r table(ParkEvents$Category)`.
+
+### Graph 4 (Numerical)
+```{r echo=FALSE}
+#Attendance graph
+ggplot(data = ParkEvents)+
+  geom_histogram(aes(x=Attendance), fill =  'purple', binwidth = 100)+
+  labs(title = "Distribution of Event Attendance", x="Number of People Attended")
+
+```
+
+  The distribution of the attendance graph is heavily left skewed with a few outliers to the right. Very little observations had over 1000 people that attended a certain event in a New York park. The distribution has an interquartile range of `r IQR(ParkEvents$Attendance)` and a median of `r median(ParkEvents$Attendance)` total attendees for an event.
+
+
+## 5) Bivariate Analysis
+
+### Graph 1
+```{r echo=FALSE}
+#Location and Category graph
+ggplot(data=ParkEvents)+
+  geom_bar(aes(x=LocationType, fill=Category))+
+  scale_fill_manual(values = c("#80b1d3","#fdb462","#b3de69","#fccde5"))+
+  labs(title = "Location and Category Relationship")
+
+
+```
+
+  This graph illustrates Nature being the majority event category throughout all location types except the recreation center while family festival are the least prominent. Arts/Culture events tend to occur more at the recreation centers. 
+
+### Graph 2
+```{r echo=FALSE}
+#Category and Adults graph
+ggplot(data =ParkEvents)+
+  geom_bar(aes(x=Category, fill=Adults), position = "dodge")+
+  scale_fill_manual(values = c("#fc8d62","#8da0cb"))+
+  labs(title = "Adults and Event Category Relationship")
+  
+table(ParkEvents$Adults)
+```
+  
+  Based on the graph, adults are more likely to attend a fitness event than any other category of event. If it is a Nature event, Adults are less likely to attend by a larger difference than if it was a amily festival or Arts/Culture event.
+
+### Graph 3
+```{r echo=FALSE}
+#Teens and Borough graph
+ggplot(data =ParkEvents)+
+  geom_bar(aes(x=Borough, fill=Teens))+
+  scale_fill_manual(values = c("#e78ac3","#66c2a5"))+
+  labs(title = "Teens and Event Borough Relationship")
+
+table(ParkEvents$Teens)
+```
+
+  A greater number of cases were inputted where teenagers weren't attending an event in the boroughs of New York. In the smaller proportion of observations that teenagers were present at an event, they were more likely to go to the Bronx or Manhattan. 
+
+### Graph 4
+```{r echo=FALSE}
+ggplot(data=ParkEvents)+
+  geom_bar(aes(x=Child, fill=LocationType))+
+  labs(title = "Children and Event Location Relationship")
+
+table(ParkEvents$Child)
+```
+
+  A greater number of events were observed in which a child was not present. If an event had children attending, it would be located more often in the Park or Recreation Center.
+
+
+# 6) <font face="Arial" size="5" color="Orange">Choice Elements</font>
+
+ 1) A floating table of contents is located at the top of the rmd file along with the author and date information so the knitted version is easy to navigate and visualize as an EDA.
+ 
+ 2) I included two separate hyperlinks named "Data Dictionary 1" and "Data Dictionary 2" after the introduction and before the photo. These hyperlinks are two different data dictionaries of the data set used to help form a better understanding of each variable and its type.
+ 
+ 3) I used 5 inline codes to help describe my graphs in the univariate analysis section.
+ 
+ 4) I created three new variables when preparing my data set in question #2: Child, Teens, and Adults. This allowed a cleaner representation of the audience data variable instead of having all the age groups in one row.
+ 
+ 5) I changed the font size of the headings throughout the rmd file in order to create subheadings and easier navigation throughout the graphs and questions. I also changed the color of the headings to orange to help distinguish between the sections of the file and because UT is orange.
+
+# 7) <font face="Arial" size="5" color="Orange">Conclusion</font>
+Answering research question 1, adults have a preference for fitness events as shown in bivariate graph #2. 
+Research question 2 was mainly answered by bivariate graph #1 where it showed a greater proportion of nature events at locations that are more likely to be outside. The recreation center was mainly Arts/Culture events which is supported by the fact that this location is indoor so therefore the events that take place will be those that require some sort of shelter.
+
+# 8) <font face="Arial" size="5" color="Orange">References</font>
+
+[Color id references:https://colorbrewer2.org/#type=sequential&scheme=BuGn&n=3)](https://colorbrewer2.org/#type=sequential&scheme=BuGn&n=3)
+
+[Bivariate bar chart:https://r-graph-gallery.com/48-grouped-barplot-with-ggplot2](https://r-graph-gallery.com/48-grouped-barplot-with-ggplot2)
