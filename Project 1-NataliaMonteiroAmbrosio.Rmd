@@ -34,7 +34,7 @@ library(stringr)
 library(dplyr)
 library(kableExtra)
 parkevents <- read_csv('C:/Users/natal/Desktop/SDS313/Parks_Special_Events.csv')
-
+#edit the name of the csv file so it's able to be reproduced on another device
 ```
 
 # 2) <font face="Arial" size="5" color="Orange">Data Preparation</font>
@@ -202,3 +202,4 @@ Research question 2 was mainly answered by bivariate graph #1 where it showed a 
 [Color id references:https://colorbrewer2.org/#type=sequential&scheme=BuGn&n=3)](https://colorbrewer2.org/#type=sequential&scheme=BuGn&n=3)
 
 [Bivariate bar chart:https://r-graph-gallery.com/48-grouped-barplot-with-ggplot2](https://r-graph-gallery.com/48-grouped-barplot-with-ggplot2)
+
